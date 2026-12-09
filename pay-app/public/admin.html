@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ · EXTRA EDU төлбөр</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}.st{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.paid{background:#2bd67b22;color:var(--green)}.pending{background:#ffc93c22;color:var(--yellow)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.stat b{display:block;font-size:22px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.tools input,.tools select{width:auto;flex:1;min-width:160px}
+select{padding:12px;border-radius:12px;border:1px solid var(--line);background:#091137;color:var(--text);font:inherit}
+.scroll{overflow-x:auto}button.sm{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+</style>
+</head>
+<body><div class="wrap" style="max-width:1200px">
+<header><a class="logo" href="/"><b>E</b><span>EXTRA EDU<small>Төлбөрийн самбар</small></span></a><a class="btn ghost" style="width:auto;margin:0;padding:10px 14px" href="/api/admin/orders.csv">CSV татах</a></header>
+<div class="stats" id="stats"></div>
+<div class="tools"><input id="q" placeholder="Нэр, утас, дугаараар хайх"><select id="fs"><option value="">Бүх төлөв</option><option value="paid">Төлөгдсөн</option><option value="pending">Хүлээгдэж буй</option></select><select id="fc"><option value="">Бүх сургалт</option></select></div>
+<div class="panel scroll" style="margin:0;padding:8px"><table><thead><tr><th>Огноо</th><th>Дугаар</th><th>Сургалт</th><th>Нэр</th><th>Утас / И-мэйл</th><th>Дүн</th><th>Төлөв</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+<script>
+const fmt = n => (n||0).toLocaleString('en-US') + '₮', $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let all = [];
+const api = p => new URL(p, location.origin); // origin-д нэвтрэх мэдээлэл ордоггүй
+async function load() { all = await (await fetch(api('/api/admin/orders'))).json();
+  const cs = [...new Set(all.map(o => o.courseTitle))]; const cur = $('fc').value;
+  $('fc').innerHTML = '<option value="">Бүх сургалт</option>' + cs.map(c => `<option ${c===cur?'selected':''}>${esc(c)}</option>`).join(''); render(); }
+function render() {
+  const q = $('q').value.toLowerCase(), s = $('fs').value, c = $('fc').value;
+  const list = all.filter(o => (!s || o.status === s) && (!c || o.courseTitle === c) && (!q || [o.name,o.phone,o.id,o.email].join(' ').toLowerCase().includes(q)));
+  const paid = list.filter(o => o.status === 'paid');
+  $('stats').innerHTML = `<div class="stat">Төлөгдсөн дүн<b>${fmt(paid.reduce((a,o)=>a+o.amount,0))}</b></div><div class="stat">Төлсөн суралцагч<b>${paid.length}</b></div><div class="stat">Хүлээгдэж буй<b>${list.length-paid.length}</b></div>`;
+  $('rows').innerHTML = list.map(o => `<tr><td>${new Date(o.createdAt).toLocaleString('mn-MN')}</td><td>${o.id}${o.mock?' <small>(тест)</small>':''}</td><td>${esc(o.courseTitle)}</td><td>${esc(o.name)}${o.note?`<br><small style="color:var(--muted)">${esc(o.note)}</small>`:''}</td><td><a href="tel:${o.phone}">${o.phone}</a><br><small>${esc(o.email)}</small></td><td>${fmt(o.amount)}</td><td><span class="st ${o.status}">${o.status==='paid'?'Төлөгдсөн':'Хүлээгдэж буй'}</span></td><td>${o.status==='pending'&&!o.mock?`<button class="sm" data-id="${o.id}">Шалгах</button>`:''}</td></tr>`).join('') || '<tr><td colspan="8" class="center">Захиалга алга</td></tr>';
+}
+['q','fs','fc'].forEach(i => $(i).addEventListener('input', render));
+$('rows').addEventListener('click', async e => { const id = e.target.dataset.id; if (!id) return; e.target.disabled = true; await fetch(api(`/api/admin/orders/${id}/check`), {method:'POST'}); load(); });
+load(); setInterval(load, 15000);
+</script></body></html>

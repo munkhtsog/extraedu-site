@@ -1,0 +1,40 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: extraedu-pay
+    runtime: node
+    rootDir: pay-app
+    buildFilter:
+      paths:
+        - pay-app/**
+    plan: starter            # $7/сар: унтдаггүй, диск залгах боломжтой
+    region: singapore        # Монголд хамгийн ойр
+    buildCommand: "true"     # гадны сан байхгүй тул build хэрэггүй
+    startCommand: node src/server.js
+    healthCheckPath: /api/config
+    autoDeploy: true
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    domains:
+      - pay.extraedu.mn
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_FILE
+        value: /var/data/orders.json
+      - key: PUBLIC_URL
+        value: https://pay.extraedu.mn
+      - key: QPAY_BASE_URL
+        value: https://merchant.qpay.mn
+      - key: QPAY_USERNAME
+        sync: false          # Render самбар дээр гараар оруулна
+      - key: QPAY_PASSWORD
+        sync: false
+      - key: QPAY_INVOICE_CODE
+        sync: false
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true  # Render санамсаргүй нууц үг үүсгэнэ

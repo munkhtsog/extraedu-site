@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сургалтын төлбөр төлөх · EXTRA EDU</title>
+<meta name="theme-color" content="#070D2B">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="https://extraedu.mn"><b>E</b><span>EXTRA EDU<small>Сургалтын төв</small></span></a>
+    <a class="call" href="tel:99071414">☎ 9907 1414</a>
+  </header>
+
+  <div id="mock" class="notice" hidden>⚠️ Туршилтын горим: QPay холбогдоогүй байна, жинхэнэ мөнгө татагдахгүй.</div>
+  <h1>Сургалтын төлбөрөө QPay-ээр төлөөрэй</h1>
+  <p class="lead">Сургалтаа сонгоод мэдээллээ бөглөнө үү. Банкны аппаараа QR уншуулж, бүрэн төлбөрөө шууд төлнө.</p>
+
+  <section class="grid" id="courses"></section>
+
+  <form class="panel" id="form" hidden>
+    <h2 style="margin:0 0 4px">Бүртгэл</h2>
+    <div class="summary"><span id="selTitle"></span><b id="selPrice"></b></div>
+    <div class="row">
+      <div><label for="name">Овог нэр *</label><input id="name" name="name" required autocomplete="name" placeholder="Бат Болд"></div>
+      <div><label for="phone">Утас *</label><input id="phone" name="phone" required inputmode="numeric" maxlength="8" autocomplete="tel" placeholder="99112233"></div>
+    </div>
+    <label for="email">И-мэйл</label><input id="email" name="email" type="email" autocomplete="email" placeholder="name@gmail.com">
+    <label for="note">Нэмэлт тайлбар</label><textarea id="note" name="note" rows="2" placeholder="Жишээ нь: байгууллагын нэрээр баримт авах"></textarea>
+    <button class="btn" id="submit">QPay-ээр төлөх</button>
+    <div class="err" id="err"></div>
+  </form>
+  <footer>EXTRA EDU · СБД, 11-р хороо, Про Ван оффис, 607 тоот · <a href="tel:75758800">7575 8800</a></footer>
+</div>
+<script>
+const fmt = n => n.toLocaleString('en-US') + '₮';
+let courses = [], selected = null;
+const $ = id => document.getElementById(id);
+fetch('/api/config').then(r => r.json()).then(c => $('mock').hidden = !c.mock);
+fetch('/api/courses').then(r => r.json()).then(list => {
+  courses = list;
+  $('courses').innerHTML = list.map(c => `
+    <article class="card" data-id="${c.id}" tabindex="0">
+      ${c.tag ? `<span class="tag">${c.tag}</span>` : ''}
+      <h3>${c.title}</h3><p class="desc">${c.description || ''}</p><p class="sched">🗓 ${c.schedule || ''}</p>
+      <div class="price">${fmt(c.price)}${c.oldPrice ? `<s>${fmt(c.oldPrice)}</s>` : ''}</div>
+    </article>`).join('');
+  const pre = new URLSearchParams(location.search).get('course');
+  if (pre) select(pre);
+});
+function select(id) {
+  selected = courses.find(c => c.id === id); if (!selected) return;
+  document.querySelectorAll('.card').forEach(el => el.classList.toggle('sel', el.dataset.id === id));
+  $('selTitle').textContent = selected.title; $('selPrice').textContent = fmt(selected.price);
+  $('form').hidden = false; $('form').scrollIntoView({ behavior: 'smooth' }); $('name').focus({ preventScroll: true });
+}
+$('courses').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) select(c.dataset.id); });
+$('courses').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && e.key === 'Enter') select(c.dataset.id); });
+$('form').addEventListener('submit', async e => {
+  e.preventDefault(); $('err').textContent = ''; $('submit').disabled = true; $('submit').textContent = 'Нэхэмжлэх үүсгэж байна…';
+  try {
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseId: selected.id, name: $('name').value, phone: $('phone').value, email: $('email').value, note: $('note').value }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Алдаа гарлаа');
+    location.href = '/pay/' + d.id;
+  } catch (err) { $('err').textContent = err.message; $('submit').disabled = false; $('submit').textContent = 'QPay-ээр төлөх'; }
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+</script>
+</body>
+</html>
