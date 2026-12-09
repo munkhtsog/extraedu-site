@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Төлбөр · EXTRA EDU</title>
+<meta name="theme-color" content="#070D2B"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap" style="max-width:560px">
+  <header>
+    <a class="logo" href="/"><b>E</b><span>EXTRA EDU<small>Сургалтын төв</small></span></a>
+    <a class="call" href="tel:99071414">☎ 9907 1414</a>
+  </header>
+  <div class="panel" id="box"><p class="center">Ачаалж байна…</p></div>
+  <footer>Асуудал гарвал захиалгын дугаараа хэлээд <a href="tel:99071414">9907 1414</a> руу залгаарай.</footer>
+</div>
+<script>
+const id = location.pathname.split('/').pop();
+const fmt = n => n.toLocaleString('en-US') + '₮';
+const box = document.getElementById('box');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let timer, rendered = '';
+async function load() {
+  const r = await fetch('/api/orders/' + id); const o = await r.json();
+  if (!r.ok) { box.innerHTML = `<p class="center">${esc(o.error)}</p>`; return; }
+  if (o.status === 'paid') { clearInterval(timer); return renderPaid(o); }
+  if (rendered !== 'pending') renderPending(o);
+}
+function renderPending(o) {
+  rendered = 'pending';
+  box.innerHTML = `
+    ${o.mock ? '<div class="notice">⚠️ Туршилтын горим. Энэ QR жинхэнэ биш.</div>' : ''}
+    <div class="summary"><span>${esc(o.courseTitle)}<br><small style="color:var(--muted)">${esc(o.name)} · №${o.id}</small></span><b>${fmt(o.amount)}</b></div>
+    <p class="center only-desktop" style="margin-bottom:0">Банкны аппаараа QR кодыг уншуулна уу</p>
+    <img class="qr" src="${esc(o.qrImage)}" alt="QPay QR код">
+    ${o.bankUrls.length ? `<p class="center only-mobile" style="margin:0">Утсан дээрээ банкаа сонгоод төлнө үү:</p>
+      <div class="banks">${o.bankUrls.map(b => `<a href="${esc(b.link)}">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}${esc(b.name)}</a>`).join('')}</div>` : ''}
+    ${o.shortUrl ? `<a class="btn ghost" href="${esc(o.shortUrl)}" target="_blank" rel="noopener">QPay холбоосоор нээх</a>` : ''}
+    <p class="center" style="margin-top:18px"><span class="status"><span class="dot"></span>Төлбөр хүлээж байна…</span></p>
+    ${o.mock ? '<button class="btn" id="mockPay">✅ Төлбөр төлөгдсөн гэж дуурайх (тест)</button>' : ''}`;
+  const mp = document.getElementById('mockPay');
+  if (mp) mp.onclick = async () => { mp.disabled = true; await fetch(`/api/orders/${id}/mock-pay`, { method: 'POST' }); load(); };
+}
+function renderPaid(o) {
+  rendered = 'paid';
+  box.innerHTML = `<div class="center"><div class="ok">✅</div><h2 style="margin:8px 0">Төлбөр амжилттай!</h2>
+    <p class="lead">${esc(o.name)}, та <b>${esc(o.courseTitle)}</b> сургалтад бүртгэгдлээ. Бид удахгүй холбогдож хичээлийн мэдээллийг илгээнэ.</p></div>
+    <div class="summary"><span>Захиалгын дугаар</span><b>${o.id}</b></div>
+    <div class="summary"><span>Төлсөн дүн</span><b>${fmt(o.amount)}</b></div>
+    <div class="summary"><span>Огноо</span><b>${new Date(o.paidAt).toLocaleString('mn-MN')}</b></div>
+    <a class="btn ghost" href="https://extraedu.mn">extraedu.mn руу буцах</a>`;
+}
+load(); timer = setInterval(load, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
