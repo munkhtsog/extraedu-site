@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EXTRA EDU</title>
+<script>
+(function () {
+  var path = (location.pathname || '').replace(/\/+$/, '').toLowerCase();
+  if (/(^|\/)(register|signup|sign-up)(\.html)?$/.test(path)) {
+    location.replace('https://online.extraedu.mn/register');
+  }
+})();
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #070D2B; color: #EEF2FF; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 36rem; padding: 32px 24px; text-align: center; }
+  a { color: #FFC93C; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Хуудас олдсонгүй</h1>
+  <p><a href="/">Нүүр хуудас</a> · <a href="https://online.extraedu.mn/register">Бүртгүүлэх</a></p>
+</main>
+</body>
+</html>
