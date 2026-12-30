@@ -9,6 +9,10 @@
   var path = (location.pathname || '').replace(/\/+$/, '').toLowerCase();
   if (/(^|\/)(register|signup|sign-up)(\.html)?$/.test(path)) {
     location.replace('https://online.extraedu.mn/register');
+    return;
+  }
+  if (/(^|\/)(app|install|install-app)(\.html)?$/.test(path)) {
+    location.replace('https://online.extraedu.mn/app');
   }
 })();
 </script>
@@ -22,7 +26,7 @@
 <body>
 <main>
   <h1>Хуудас олдсонгүй</h1>
-  <p><a href="/">Нүүр хуудас</a> · <a href="https://online.extraedu.mn/register">Бүртгүүлэх</a></p>
+  <p><a href="/">Нүүр хуудас</a> · <a href="https://online.extraedu.mn/register">Бүртгүүлэх</a> · <a href="https://online.extraedu.mn/app">Апп суулгах</a></p>
 </main>
 </body>
 </html>
