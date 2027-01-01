@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createQPay } from './qpay.js';
 import { createStore } from './store.js';
+import { createTrader } from './trader.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 3000);
@@ -13,7 +14,12 @@ const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 const qpay = createQPay();
-const store = createStore(process.env.DATA_FILE || path.join(ROOT, 'data', 'orders.json'));
+const DATA_FILE = process.env.DATA_FILE || path.join(ROOT, 'data', 'orders.json');
+const store = createStore(DATA_FILE);
+const trader = createTrader({
+  file: process.env.TRADER_FILE || path.join(path.dirname(DATA_FILE), 'trader.json'),
+  origins: (process.env.TRADER_ORIGINS || 'https://extraedu.mn,https://www.extraedu.mn').split(',').map((s) => s.trim()).filter(Boolean),
+});
 const loadCourses = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'courses.json'), 'utf8'));
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
@@ -91,6 +97,9 @@ async function handle(req, res) {
   const url = new URL(req.url, PUBLIC_URL);
   const p = url.pathname;
   const m = req.method;
+
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  if (await trader(req, res, { url, send, readJson, ip })) return;
 
   if (m === 'GET' && p === '/api/config') return send(res, 200, { mock: !qpay.enabled });
   if (m === 'GET' && p === '/api/courses') return send(res, 200, loadCourses().filter((c) => c.active));
