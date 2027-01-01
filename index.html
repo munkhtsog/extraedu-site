@@ -436,8 +436,18 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <p class="lede">AI агент зах зээлийг ажиглаж, шинжилж, шийдвэрээ тайлбарлаад виртуал мөнгөөр арилжаа хийнэ. Master AI сургалтаар ийм агентыг хэрхэн бүтээхийг сурна.</p>
       </div>
       <div class="trader-frame">
-        <iframe src="ai-trader.html" title="Agentic AI Trader симулятор" loading="lazy"></iframe>
+        <iframe id="trader-iframe" src="ai-trader.html" title="Agentic AI Trader симулятор" loading="lazy" scrolling="no"></iframe>
       </div>
+      <script>
+        (function () {
+          var f = document.getElementById('trader-iframe');
+          function fit() { try { var d = f.contentDocument; if (d && d.body) f.style.height = d.documentElement.scrollHeight + 'px'; } catch (e) {} }
+          f.addEventListener('load', function () {
+            fit();
+            try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) { setInterval(fit, 1500); }
+          });
+        })();
+      </script>
       <div class="trader-actions">
         <a class="btn btn-primary" href="ai-trader.html" target="_blank" rel="noopener">Бүтэн дэлгэцээр нээх</a>
         <a class="btn btn-ghost" href="#promo">Master AI сургалт</a>
