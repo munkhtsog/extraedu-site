@@ -522,9 +522,35 @@ function resetBook(){S.start=S.cash=S.peak=START;S.mdd=0;S.closed=[];S.halt=fals
 
 /* ---------- account ---------- */
 let regMode=false,saveT=0;
+let LOCAL=!API;
+const LK='ee-trader-local',enc=new TextEncoder();
+const ldb=()=>{try{return JSON.parse(localStorage.getItem(LK))||{users:{}}}catch(e){return{users:{}}}};
+const lput=d=>{try{localStorage.setItem(LK,JSON.stringify(d))}catch(e){throw Object.assign(new Error('Энэ хөтөч дээр хадгалах боломжгүй байна.'),{status:500})}};
+async function phash(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:150000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const fail=(m,st)=>Object.assign(new Error(m),{status:st});
+async function localApi(path,opt){
+  const d=ldb(),b=opt.body?JSON.parse(opt.body):{},ph=String(b.phone||'').replace(/\D/g,'');
+  const pubU=(p,u)=>({name:u.name,phone:p.slice(0,2)+'****'+p.slice(6),state:u.state||null});
+  if(path.endsWith('/register')){const name=String(b.name||'').trim().slice(0,60),pw=String(b.password||'');
+    if(name.length<2)throw fail('Нэрээ оруулна уу',400);if(!/^\d{8}$/.test(ph))throw fail('Утасны дугаар 8 оронтой байх ёстой',400);if(pw.length<8)throw fail('Нууц үг дор хаяж 8 тэмдэгт байна',400);
+    if(d.users[ph])throw fail('Энэ дугаараар бүртгэл үүссэн байна. Нэвтэрнэ үү.',409);
+    const salt=crypto.getRandomValues(new Uint32Array(4)).join('-');d.users[ph]={name,salt,hash:await phash(pw,salt),state:null};lput(d);return{token:'local:'+ph,user:pubU(ph,d.users[ph])}}
+  if(path.endsWith('/login')){const u=d.users[ph];if(!u||await phash(String(b.password||''),u.salt)!==u.hash)throw fail('Утас эсвэл нууц үг буруу байна',401);return{token:'local:'+ph,user:pubU(ph,u)}}
+  if(path.endsWith('/leaderboard'))return Object.values(d.users).filter(u=>u.state?.summary?.trades>0).map(u=>({name:u.name.split(/\s+/)[0],ret:+u.state.summary.ret||0,trades:u.state.summary.trades})).sort((a,b)=>b.ret-a.ret).slice(0,10);
+  const me=acct?.token?.slice(6),u=me&&d.users[me];if(!u)throw fail('Нэвтрэх шаардлагатай',401);
+  if(path.endsWith('/me'))return pubU(me,u);
+  if(path.endsWith('/state')){u.state=b.state;lput(d);return{ok:true}}
+  return{ok:true};
+}
 async function api(path,opt={}){
+  if(LOCAL||acct?.token?.startsWith('local:')&&!/register|login|leaderboard/.test(path))return localApi(path,opt);
   const r=await fetch(API+path,{...opt,headers:{'Content-Type':'application/json',...(acct?{Authorization:'Bearer '+acct.token}:{}),...(opt.headers||{})}});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Алдаа гарлаа'),{status:r.status});return j;
+}
+async function probe(){
+  if(!API)return;
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);const r=await fetch(API+'/api/trader/leaderboard',{signal:c.signal});clearTimeout(t);if(!r.ok)throw 0}
+  catch(e){LOCAL=true}
 }
 function snapshot(){
   const C=S.closed;
@@ -547,9 +573,9 @@ async function save(){
 function showAcct(){
   $('authf').hidden=!!acct;$('whob').hidden=!acct;
   if(acct){$('wname').textContent=acct.user.name;$('wphone').textContent=acct.user.phone}
-  $('acctnote').textContent=!API?'Бүртгэл, нэвтрэх хэсэг extraedu.mn сайт дээр ажиллана. Энд зочноор туршина.'
-    :acct&&MODE!='real'?'Бодит үнэ ачаалагдахгүй байгаа тул одоо арилжаа дансанд хадгалагдахгүй.':'';
-  if(!API){$('af').querySelectorAll('input,button').forEach(x=>x.disabled=true);$('treg').disabled=$('tlogin').disabled=true}
+  const loc=LOCAL||acct?.token?.startsWith('local:');
+  $('acctnote').textContent=(acct&&MODE!='real'?'Бодит үнэ ачаалагдахгүй байгаа тул одоо арилжаа дансанд хадгалагдахгүй. ':'')
+    +(loc?'Таны данс энэ утас, хөтөч дээр хадгалагдана. Өөр төхөөрөмжөөс нэвтрэхэд харагдахгүй.':'');
 }
 async function onAuth(j){
   acct={token:j.token,user:j.user};try{localStorage.setItem('ee-trader',JSON.stringify(acct))}catch(e){}
@@ -565,10 +591,9 @@ function logout(expired){
 }
 function setTab(reg){regMode=reg;$('tlogin').classList.toggle('on',!reg);$('treg').classList.toggle('on',reg);$('aname').hidden=!reg;$('asub').textContent=reg?'Бүртгүүлэх':'Нэвтрэх';$('apw').autocomplete=reg?'new-password':'current-password';$('aerr').textContent=''}
 async function loadLb(){
-  if(!API)return $('lbe').textContent='Шилдэг трейдерүүдийн жагсаалт extraedu.mn дээр харагдана.';
   try{const rows=await api('/api/trader/leaderboard');
     $('lb').tBodies[0].innerHTML='';rows.forEach((r,i)=>{const tr=$('lb').tBodies[0].insertRow();[i+1,r.name,r.trades,(r.ret>=0?'+':'')+r.ret.toFixed(2)+'%'].forEach((v,j)=>{const td=tr.insertCell();td.textContent=v;if(j==3)td.className=r.ret>=0?'up':'dn'})});
-    $('lbe').textContent=rows.length?'':'Одоогоор арилжаа хийсэн хэрэглэгч алга. Эхний нь та болоорой!';
+    $('lbe').textContent=(rows.length?'':'Одоогоор арилжаа хийсэн хэрэглэгч алга. Эхний нь та болоорой! ')+(LOCAL?'Энэ төхөөрөмж дээрх дансууд.':'');
   }catch(e){$('lbe').textContent='Жагсаалтыг ачаалж чадсангүй.'}
 }
 
@@ -687,9 +712,9 @@ if(self!==top)document.querySelector('.back').remove();
 /* ---------- boot ---------- */
 (async()=>{
   lbl();S=newState(START,false);renderAll();
-  await setMode(self!==top&&!API?'sim':'real');
+  await Promise.all([setMode(self!==top&&!API?'sim':'real'),probe()]);
   let saved=null;try{saved=JSON.parse(localStorage.getItem('ee-trader'))}catch(e){}
-  if(API&&saved?.token){acct=saved;try{const u=await api('/api/trader/me');await onAuth({token:saved.token,user:u})}catch(e){if(e.status==401)logout(true);else showAcct()}}
+  if(saved?.token){acct=saved;try{const u=await api('/api/trader/me');await onAuth({token:saved.token,user:u})}catch(e){if(e.status==401)logout(true);else showAcct()}}
   showAcct();loadLb();
 })();
 }
