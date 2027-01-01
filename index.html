@@ -56,6 +56,11 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.12; margin: 0; text-wra
 h2 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 700; }
 .eyebrow { font-size: .78rem; text-transform: uppercase; letter-spacing: .14em; font-weight: 600; color: var(--cyan); }
 .lede { color: var(--muted); max-width: 60ch; margin: 0; }
+.trader-frame { position: relative; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--panel); }
+.trader-frame iframe { display: block; width: 100%; height: 1760px; border: 0; }
+@media (min-width: 861px) { .trader-frame iframe { height: 880px; } }
+.trader-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.trader-actions small { color: var(--muted); }
 section { padding-block: clamp(56px, 8vw, 96px); }
 .section-head { display: grid; gap: 14px; margin-bottom: 40px; }
 :focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }
@@ -334,6 +339,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </a>
     <nav class="links" id="site-nav" aria-label="Үндсэн цэс">
       <a href="#news">Мэдээ</a>
+      <a href="#ai-trader">AI Trader</a>
       <a href="#program">Хөтөлбөр</a>
       <a href="#who">Хэнд зориулсан</a>
       <a href="#price">Үнэ</a>
@@ -421,6 +427,24 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <span class="soon-label">Тун удахгүй:</span><span class="chip">Англи хэл</span><span class="chip">Хятад хэл</span><span class="chip">Солонгос хэл</span><span class="chip">Математик</span><span class="chip">Монгол хэл</span><span class="chip">Монгол бичиг</span>
     </div>
   </div>
+
+  <section id="ai-trader" aria-labelledby="trader-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Туршаад үз · AI агент</span>
+        <h2 id="trader-title">Agentic AI Trader: AI агент өөрөө арилжаа хийхийг хар</h2>
+        <p class="lede">AI агент зах зээлийг ажиглаж, шинжилж, шийдвэрээ тайлбарлаад виртуал мөнгөөр арилжаа хийнэ. Master AI сургалтаар ийм агентыг хэрхэн бүтээхийг сурна.</p>
+      </div>
+      <div class="trader-frame">
+        <iframe src="ai-trader.html" title="Agentic AI Trader симулятор" loading="lazy"></iframe>
+      </div>
+      <div class="trader-actions">
+        <a class="btn btn-primary" href="ai-trader.html" target="_blank" rel="noopener">Бүтэн дэлгэцээр нээх</a>
+        <a class="btn btn-ghost" href="#promo">Master AI сургалт</a>
+        <small>Сургалтын симулятор: үнэ загварчилсан, мөнгө виртуал. Санхүүгийн зөвлөгөө биш.</small>
+      </div>
+    </div>
+  </section>
 
   <section id="news">
     <div class="wrap">
