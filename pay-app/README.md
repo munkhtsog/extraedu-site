@@ -42,3 +42,11 @@ Docker: `docker build -t extraedu-pay . && docker run -p 3000:3000 --env-file .e
 3. Админ нууц үг: Render → extraedu-pay → **Environment** → `ADMIN_PASSWORD` (автоматаар үүсгэсэн).
 4. Домэйн: extraedu.mn-ийн DNS-д `CNAME  pay  →  extraedu-pay.onrender.com` бичлэг нэмнэ. Render HTTPS-ийг өөрөө гаргана.
 5. `main` руу push хийх бүрт автоматаар дахин байршина.
+
+## AI Trader бүртгэл (виртуал данс)
+extraedu.mn/ai-trader.html дээрх Agentic AI Trader-ийн хэрэглэгчийн бүртгэл энэ сервер дээр ажиллана (`src/trader.js`).
+- `POST /api/trader/register`, `POST /api/trader/login`, `POST /api/trader/logout`, `GET /api/trader/me`, `PUT /api/trader/state`, `GET /api/trader/leaderboard`
+- Зөвхөн виртуал үлдэгдэл, позиц, арилжааны түүх хадгална. Бодит мөнгө хүлээж авахгүй, бодит захиалга илгээхгүй.
+- Нууц үгийг scrypt-ээр хэшлэж, нэвтрэх токеныг SHA-256 хэшээр хадгална (30 хоног). 15 минутад 10-аас олон буруу оролдлогыг түгжинэ.
+- Өгөгдөл: `TRADER_FILE` (анхдагч нь `DATA_FILE`-ийн хавтаст `trader.json`, Render дээр `/var/data/trader.json`).
+- Зөвшөөрөгдсөн домэйн: `TRADER_ORIGINS` (анхдагч `https://extraedu.mn,https://www.extraedu.mn`).
