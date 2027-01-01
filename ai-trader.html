@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentic AI Trader</title>
+<meta name="claude:search" content="A single-window AI trading agent simulator in Mongolian. An agent reads trend, momentum and volatility on a simulated market, scores long and short signals, sizes each trade by risk, and manages entry, stop-loss, take-profit and trailing exits with virtual money. Dark navy trading-terminal look with a live chart, signal table, risk panel, plain-language explanations and a decision log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070D2B;--panel:#0E1846;--deep:#070D2B;--line:#24327A;--ink:#EEF2FF;--mute:#A8B3E0;--blue:#3B74FF;--cyan:#2FD3F5;--gold:#FFC93C;--red:#FF4D6D;--green:#3ddc97}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Onest",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Unbounded",sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4.5vw,40px);font-weight:800}
+h2{font-size:17px;font-weight:600}
+h3{font-size:15px;font-weight:600}
+header{max-width:1240px;margin:auto;padding:18px 16px 8px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.back{color:var(--cyan);font-size:14px;text-decoration:none;margin-right:8px}.back:hover{text-decoration:underline}
+.tag{display:inline-block;background:var(--gold);color:#0E1846;font-weight:700;font-size:13px;border-radius:99px;padding:3px 10px}
+.how{max-width:1240px;margin:auto;padding:6px 16px 10px;display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.how b{display:block;color:var(--ink);font-size:15px}
+.how b span{color:var(--gold);margin-right:6px}
+main{max-width:1240px;margin:auto;padding:8px 16px 16px;display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.assets button{flex:1 1 0;padding:0 8px}
+button,select{font:inherit;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button.on{background:var(--blue);border-color:var(--blue)}
+#go{background:var(--gold);color:#0E1846;font-weight:700;border:0}
+#go.run{background:var(--red);color:#fff}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:12px 0 6px}
+.price b{font:800 clamp(26px,5vw,38px) "Unbounded",sans-serif}
+.up{color:var(--green)}.dn{color:var(--red)}.mu{color:var(--mute)}
+.regime{font-weight:700;border-radius:99px;padding:2px 10px;font-size:14px;background:var(--deep)}
+#chart{width:100%;height:clamp(240px,40vh,400px);display:block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--deep);border-radius:12px;padding:10px}
+.stat span{display:block;color:var(--mute);font-size:13px}
+.stat b{font:600 18px "Unbounded",sans-serif;display:block}
+.stat small{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px}
+.side{display:grid;gap:14px;align-content:start}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.steps div{background:var(--deep);border-radius:10px;padding:8px 4px;text-align:center;font-size:13px;color:var(--mute);border:1px solid transparent;transition:.2s}
+.steps div.act{border-color:var(--cyan);color:var(--ink);background:#173080}
+#thought{margin:10px 0 0;min-height:66px;font-size:15px}
+#plain{margin:6px 0 0;font-size:14px;color:var(--gold);min-height:22px}
+.meter{height:10px;border-radius:99px;background:var(--deep);position:relative;overflow:hidden;margin-top:10px}
+.meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--line)}
+.meter i{position:absolute;top:0;bottom:0;border-radius:99px}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+th{color:var(--mute);font-weight:500;text-align:right;padding:6px 4px;font-size:13px}
+td{padding:8px 4px;border-top:1px solid var(--line);text-align:right;cursor:pointer}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{background:#13225e}
+.score{display:inline-block;min-width:34px;text-align:center;border-radius:8px;padding:1px 6px;font-weight:700}
+.pos{display:grid;gap:6px;margin-top:8px;font-size:14px}
+.pos div{display:flex;justify-content:space-between;gap:8px;background:var(--deep);border-radius:10px;padding:8px 10px}
+#log{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;font-size:14px}
+#log li{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:10px}
+#log time{color:var(--mute);font-variant-numeric:tabular-nums}
+.b{color:var(--green);font-weight:700}.s{color:var(--red);font-weight:700}.h{color:var(--mute)}.w{color:var(--gold);font-weight:700}
+.ctl{display:grid;gap:0;margin-top:6px}
+label{font-size:14px;color:var(--mute)}
+label b{color:var(--ink)}
+.ctl small{color:var(--mute);font-size:12px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--gold);min-height:36px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink)}
+.chk input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+.guard{display:none;margin-top:10px;background:#3a1030;border:1px solid var(--red);border-radius:10px;padding:8px 10px;font-size:14px}
+.guard.on{display:block}
+.wide{max-width:1240px;margin:auto;padding:0 16px 16px;display:grid;gap:14px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+@media(max-width:860px){.wide{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.gloss{max-width:1240px;margin:auto;padding:0 16px 16px}
+.gl{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+@media(max-width:860px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.gl{grid-template-columns:minmax(0,1fr)}}
+.gl div{background:var(--deep);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.gl b{color:var(--ink);display:block;font-size:15px}
+footer{max-width:1240px;margin:auto;padding:0 16px 24px;color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <a class="back" href="/">← EXTRA EDU</a> <span class="tag">Виртуал мөнгө · Сургалтын симулятор</span>
+    <h1>Agentic AI Trader</h1>
+    <p>AI агент үнэ өсөх үү, унах уу гэдгийг уншиж, хэр их эрсдэл үүрэхээ тооцоод, хэзээ орж хэзээ гарахаа өөрөө шийднэ.</p>
+  </div>
+  <div class="row">
+    <button id="go">▶ Агентыг эхлүүлэх</button>
+    <select id="speed" aria-label="Хурд"><option value="900">Удаан</option><option value="400" selected>Дунд</option><option value="120">Хурдан</option></select>
+    <button id="reset">Шинэчлэх</button>
+  </div>
+</header>
+<div class="how" aria-label="Агент яаж ажилладаг вэ">
+  <div><b><span>1</span>Ажиглах</b>4 хөрөнгийн үнийг тасралтгүй харна.</div>
+  <div><b><span>2</span>Шинжлэх</b>Өсөлт үү, уналт уу? −5-аас +5 хүртэл оноо өгнө.</div>
+  <div><b><span>3</span>Эрсдэл тооцох</b>Алдвал хөрөнгийн 1%-иас илүүг алдахгүйгээр хэмжээгээ тогтооно.</div>
+  <div><b><span>4</span>Орох · Гарах</b>Алдагдлын хязгаар (SL), ашгийн зорилт (TP) тавиад орно.</div>
+</div>
+<main>
+  <section class="card">
+    <div class="row assets" id="assets"></div>
+    <div class="price"><b id="px">—</b><span id="chg"></span><span class="regime" id="reg"></span></div>
+    <canvas id="chart" aria-label="Үнийн график, оролт, stop-loss, take-profit түвшин"></canvas>
+    <div class="legend"><span style="--c:#3B74FF">Үнэ</span><span style="--c:#2FD3F5">Богино дундаж (EMA 20)</span><span style="--c:#FFC93C">Урт дундаж (EMA 50)</span><span style="--c:#6f7fc4">Хэвийн хэлбэлзлийн хүрээ</span><span style="--c:#3ddc97">Ашгийн зорилт</span><span style="--c:#FF4D6D">Алдагдлын хязгаар</span></div>
+    <p class="hint">▲ ногоон = өсөлт дээр орсон (long), ▼ улаан = уналт дээр орсон (short), ● шар = позиц хаасан. Цэнхэр шугам шар шугамаас дээш бол өсөх, доош бол унах хандлагатай.</p>
+    <div class="stats">
+      <div class="stat"><span>Нийт хөрөнгө</span><b id="eq">—</b><small>$10,000-аас эхэлсэн</small></div>
+      <div class="stat"><span>Ашиг / алдагдал</span><b id="pnl">—</b><small>Эхнээс хойшхи нийт</small></div>
+      <div class="stat"><span>Арилжаа · Ялалт</span><b id="wr">—</b><small>Хаасан тоо · ашигтай %</small></div>
+      <div class="stat"><span>Profit factor</span><b id="pf">—</b><small>1-ээс их бол ашигтай</small></div>
+      <div class="stat"><span>Дундаж R</span><b id="avr">—</b><small>Эрсдэлийн хэдэн дахин олов</small></div>
+      <div class="stat"><span>Хамгийн их уналт</span><b id="mdd">—</b><small>Оргилоосоо хамгийн их буурсан</small></div>
+      <div class="stat"><span>Нээлттэй эрсдэл</span><b id="orisk">—</b><small>Бүх stop цохивол алдах %</small></div>
+      <div class="stat"><span>Бэлэн мөнгө</span><b id="cash">—</b><small>Позицид ороогүй мөнгө</small></div>
+    </div>
+  </section>
+  <aside class="side">
+    <section class="card">
+      <h2>Агент одоо юу бодож байна</h2>
+      <div class="steps" id="steps"><div>Ажиглах</div><div>Шинжлэх</div><div>Эрсдэл</div><div>Гүйцэтгэх</div></div>
+      <p id="thought">Агент бэлэн.</p>
+      <p id="plain"></p>
+      <div class="meter" aria-hidden="true"><i id="mbar"></i></div>
+      <div class="mlab"><span>Уналт −5</span><span id="mval">Оноо 0</span><span>+5 Өсөлт</span></div>
+      <div class="guard" id="guard"></div>
+    </section>
+    <section class="card">
+      <h2>Нээлттэй позиц</h2>
+      <p class="hint">SL = алдагдлын хязгаар, TP = ашгийн зорилт. R = эрсдэлийн нэгж: +1R бол эрсдэлтэй тэнцэх ашиг олсон.</p>
+      <div class="pos" id="pos"></div>
+    </section>
+    <section class="card">
+      <h2>Эрсдэлийн удирдлага</h2>
+      <div class="ctl"><label for="risk">Нэг арилжаанд эрсдэлд оруулах: <b id="riskv"></b></label><input type="range" id="risk" min="1" max="4" step="1" value="2"><small>Алдвал нийт хөрөнгийн хэдэн хувийг алдахыг зөвшөөрөх. Бага бол болгоомжтой.</small></div>
+      <div class="ctl"><label for="atrk">Алдагдлын хязгаарын зай: <b id="atrkv"></b></label><input type="range" id="atrk" min="1" max="4" step=".5" value="2"><small>Үнийн ердийн хэлбэлзлийн хэдэн дахин хол stop тавих. Ойр бол амархан цохигдоно.</small></div>
+      <div class="ctl"><label for="rr">Ашиг ба эрсдэлийн харьцаа: <b id="rrv"></b></label><input type="range" id="rr" min="1" max="4" step=".5" value="2"><small>1:2 гэвэл $1 эрсдэл бүрт $2 ашиг зорино.</small></div>
+      <div class="ctl"><label for="dd">Хамгаалалтын горим асах уналт: <b id="ddv"></b></label><input type="range" id="dd" min="4" max="20" step="1" value="8"><small>Хөрөнгө оргилоосоо ийм хэмжээгээр унавал шинэ арилжааг зогсооно.</small></div>
+      <label class="chk"><input type="checkbox" id="short" checked> Үнэ унах үед short хийхийг зөвшөөрөх</label>
+      <label class="chk"><input type="checkbox" id="trail" checked> Ашигтай болмогц stop-г дагуулж ашгаа хамгаалах</label>
+    </section>
+  </aside>
+</main>
+<div class="wide">
+  <section class="card">
+    <h2>Дохионы самбар</h2>
+    <p class="hint">Мөр дээр дарж графикаа солино.</p>
+    <div style="overflow-x:auto"><table id="sig"><thead><tr><th>Хөрөнгө</th><th>Чиг</th><th>RSI</th><th>Импульс</th><th>Хэлбэлзэл</th><th>Оноо</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint" style="margin-top:10px">Оноо хэрхэн гардаг вэ: дундаж шугамуудын чиг (±2) + импульс буюу MACD (±1) + RSI бүс (±1) + хэлбэлзлийн хүрээн дэх байрлал (±1). Оноо босгыг давж, доорх бүх шалгуур тэнцвэл л агент орно: зах зээл хажуу тийш биш, хэт халаагүй, 3-аас олон позиц нээгээгүй, хамгаалалтын горимд биш.</p>
+  </section>
+  <section class="card">
+    <h2>Шийдвэрийн бүртгэл</h2>
+    <p class="hint">Агент юу хийснээ, яагаад хийснээ энд бичнэ.</p>
+    <ul id="log"></ul>
+  </section>
+</div>
+<section class="gloss">
+  <div class="card">
+    <h2>Нэр томьёоны энгийн тайлбар</h2>
+    <div class="gl">
+      <div><b>Long · Өсөлт дээр орох</b>Хямд авч, үнэ өсөхөд зарж ашиг олох.</div>
+      <div><b>Short · Уналт дээр орох</b>Эхлээд зарж, үнэ унахад буцааж хямд авч ашиг олох.</div>
+      <div><b>Stop-loss (SL)</b>“Үүнээс цааш алдахгүй” гэж урьдчилан тавьсан үнэ. Хүрмэгц агент автоматаар гарна.</div>
+      <div><b>Take-profit (TP)</b>Ашгийн зорилтот үнэ. Хүрмэгц ашгаа авч гарна.</div>
+      <div><b>Breakeven, trailing stop</b>Ашигтай болмогц stop-г оролтын үнэ рүү, дараа нь үнэтэй хамт зөөж ашгаа хамгаална.</div>
+      <div><b>EMA 20 / EMA 50</b>Сүүлийн 20 ба 50 алхмын дундаж үнэ. Богино нь урт дээр гарвал өсөх хандлага.</div>
+      <div><b>RSI</b>0–100 хэмжүүр. 70-аас дээш бол хэт халсан, 30-аас доош бол хэт зарагдсан.</div>
+      <div><b>MACD · Импульс</b>Хөдөлгөөн хүчтэй болж байна уу, сулрч байна уу гэдгийг харуулна.</div>
+      <div><b>Хэлбэлзэл (ATR)</b>Үнэ нэг алхамд дунджаар хэр их хөдөлдөг вэ. Үүгээр stop-ийн зайг тооцно.</div>
+      <div><b>Эрсдэлээр хэмжээ тогтоох</b>Stop цохивол хөрөнгийн 1% л алдахаар худалдан авах хэмжээг тооцно. Мэргэжлийн трейдерүүдийн үндсэн дүрэм.</div>
+      <div><b>Profit factor</b>Нийт ашгийг нийт алдагдалд хуваасан. 1.5-аас дээш бол сайн систем.</div>
+      <div><b>Хамгаалалтын горим</b>Хөрөнгө хэт их унавал агент завсарлага авч, алдагдлаа гүнзгийрүүлэхгүй.</div>
+    </div>
+  </div>
+</section>
+<footer>Энэ бол сургалтын зорилготой симулятор: үнэ нь загварчилсан, мөнгө нь виртуал, бодит арилжаа хийгддэггүй. Санхүүгийн зөвлөгөө биш. © EXTRA EDU</footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const ASSETS=[{k:'BTC',p:64000,v:.011},{k:'ETH',p:3200,v:.014},{k:'GOLD',p:2350,v:.005},{k:'AAPL',p:210,v:.008}];
+const START=10000,N=170,MAXPOS=3;
+const RISK=[.005,.01,.015,.02],RISKN=['0.5%','1%','1.5%','2%'],TH=[4,3,3,2];
+const money=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:Math.abs(n)<1000?2:0,maximumFractionDigits:Math.abs(n)<1000?2:0});
+const pf=p=>p.toLocaleString('en-US',{maximumFractionDigits:p<100?2:p<5000?1:0});
+let S,timer=null;
+
+function step(m){
+  if(Math.random()<.025)m.drift=(Math.random()-.5)*m.v*.55;
+  m.drift*=.99;
+  const shock=Math.random()<.01?(Math.random()-.5)*m.v*6:0;
+  return m.h.at(-1)*(1+m.drift+(Math.random()-.5)*m.v+shock);
+}
+function init(){
+  S={cash:START,peak:START,mdd:0,t:0,sel:0,closed:[],halt:false,
+    mk:ASSETS.map(a=>({...a,h:[a.p],drift:0,pos:null,marks:[],ind:{}}))};
+  S.mk.forEach(m=>{for(let i=1;i<N;i++)m.h.push(step(m));m.ind=ind(m.h)});
+  $('log').innerHTML='';renderAll();think(-1,'Агент бэлэн. Эхлүүлэхэд 4 хөрөнгийг ээлжлэн шинжилнэ.','',0);
+}
+/* ---------- indicators ---------- */
+function emaArr(a,n){const k=2/(n+1),o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
+function ind(h){
+  const e20=emaArr(h,20),e50=emaArr(h,50),e12=emaArr(h,12),e26=emaArr(h,26);
+  const macd=e12.map((v,i)=>v-e26[i]),sig=emaArr(macd,9),hist=macd.map((v,i)=>v-sig[i]);
+  let g=0,l=0;for(let i=h.length-14;i<h.length;i++){const d=h[i]-h[i-1];d>0?g+=d:l-=d}
+  const rsi=l?100-100/(1+g/l):100;
+  const w=h.slice(-20),mid=w.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(w.reduce((x,y)=>x+(y-mid)**2,0)/20);
+  let tr=0;for(let i=h.length-14;i<h.length;i++)tr+=Math.abs(h[i]-h[i-1]);const atr=tr/14*1.25;
+  const p=h.at(-1),slope=(e20.at(-1)-e20.at(-6))/e20.at(-6)*100;
+  let sc=0;
+  const tUp=e20.at(-1)>e50.at(-1),tStrong=Math.abs(e20.at(-1)-e50.at(-1))/p>.004;
+  sc+=tUp?(slope>0?2:1):(slope<0?-2:-1);if(!tStrong)sc=Math.sign(sc);
+  const hN=hist.at(-1),hP=hist.at(-2);sc+=hN>0&&hN>=hP?1:hN<0&&hN<=hP?-1:0;
+  sc+=rsi>52&&rsi<70?1:rsi<48&&rsi>30?-1:rsi>=75?-1:rsi<=25?1:0;
+  sc+=p>mid&&p<mid+2*sd?1:p<mid&&p>mid-2*sd?-1:0;
+  const regime=!tStrong?0:tUp?1:-1;
+  return{e20,e50,hist:hN,rsi,mid,sd,atr,atrp:atr/p*100,score:Math.max(-5,Math.min(5,sc)),regime,slope};
+}
+/* ---------- portfolio ---------- */
+const val=(m,p=m.h.at(-1))=>m.pos?m.pos.qty*m.pos.entry+m.pos.side*(p-m.pos.entry)*m.pos.qty:0;
+const equity=()=>S.cash+S.mk.reduce((x,m)=>x+val(m),0);
+const openRisk=()=>S.mk.reduce((x,m)=>x+(m.pos?Math.max(0,m.pos.side*(m.pos.entry-m.pos.sl)*m.pos.qty):0),0);
+function open(m,side,why){
+  const I=m.ind,p=m.h.at(-1),eq=equity(),rp=RISK[$('risk').value-1],k=+$('atrk').value,rr=+$('rr').value;
+  const dist=I.atr*k,riskAmt=eq*rp;
+  let qty=riskAmt/dist;const cap=Math.min(eq*.35,S.cash*.95);
+  let note='';if(qty*p>cap){qty=cap/p;note=' Нэг хөрөнгөд хэт төвлөрөхгүйн тулд хэмжээг нийт хөрөнгийн 35%-иар хязгаарлав.'}
+  if(qty*p<20)return false;
+  m.pos={side,qty,entry:p,sl:p-side*dist,tp:p+side*dist*rr,r:dist,be:false,t:S.t};
+  S.cash-=qty*p;m.marks.push({i:N-1,t:side>0?'L':'S'});
+  log('b',side>0?'LONG (өсөлт)':'SHORT (уналт)',`${m.k}-г ${pf(p)}-д ${side>0?'авлаа':'зарж орлоо'}. ${why} Алдагдлын хязгаар ${pf(m.pos.sl)}, ашгийн зорилт ${pf(m.pos.tp)} (1:${rr}). Буруу бол ${money(qty*dist)} буюу хөрөнгийн ${(qty*dist/eq*100).toFixed(1)}%-ийг л алдана.${note}`);
+  return true;
+}
+function close(m,reason){
+  const p=m.h.at(-1),P=m.pos,pl=P.side*(p-P.entry)*P.qty,R=P.side*(p-P.entry)/P.r;
+  S.cash+=val(m);S.closed.push({pl,R});m.marks.push({i:N-1,t:'X'});m.pos=null;
+  log(pl>=0?'b':'s',pl>=0?'ГАРАВ · АШИГ':'ГАРАВ · АЛДАГДАЛ',`${m.k} ${pf(p)}: ${reason} Үр дүн ${pl>=0?'+':''}${money(pl)} (${R>=0?'+':''}${R.toFixed(2)}R).`);
+}
+/* ---------- agent ---------- */
+function manage(m){
+  const P=m.pos,p=m.h.at(-1),I=m.ind,s=P.side;
+  if(s*(p-P.sl)<=0)return close(m,P.be?'Дагуулсан stop цохигдож, олсон ашгаа хамгаалж гарлаа.':'Алдагдлын хязгаарт хүрсэн тул төлөвлөсөн жижиг алдагдлаар гарлаа.');
+  if(s*(p-P.tp)>=0)return close(m,'Ашгийн зорилтод хүрлээ.');
+  if(s*I.score<=-3)return close(m,`Чиг эсрэгээр эргэсэн (оноо ${I.score}) тул stop-г хүлээлгүй эрт гарлаа.`);
+  if(S.t-P.t>60&&s*(p-P.entry)<P.r*.3)return close(m,'Удаан хүлээсэн ч хөдөлгөөн гараагүй тул мөнгөө чөлөөллөө.');
+  if($('trail').checked){
+    const gain=s*(p-P.entry);
+    if(!P.be&&gain>=P.r){P.sl=P.entry;P.be=true;log('w','ХАМГААЛАВ',`${m.k}: эрсдэлтэйгээ тэнцэх ашигтай болсон (+1R) тул stop-г оролтын үнэ рүү зөөв. Одоо энэ арилжаанд алдах зүйлгүй.`)}
+    if(P.be){const t=p-s*I.atr*1.5;if(s*(t-P.sl)>0)P.sl=t}
+  }
+  return null;
+}
+function agent(m){
+  const I=m.ind,p=m.h.at(-1),th=TH[$('risk').value-1];
+  const trend=['хажуу тийш','өсөх','унах'][I.regime<0?2:I.regime];
+  const base=`${m.k}: чиг ${trend}, RSI ${I.rsi.toFixed(0)}, импульс ${I.hist>0?'эерэг':'сөрөг'}, хэлбэлзэл ${I.atrp.toFixed(2)}%.`;
+  const sc=I.score;
+  if(m.pos){const ch=m.pos.side*(p-m.pos.entry)/m.pos.r;manage(m);
+    if(!m.pos)return think(3,base,'Энгийнээр: позицоо хаалаа, дэлгэрэнгүйг бүртгэлээс харна уу.',sc);
+    return think(2,`${base} ${m.pos.side>0?'Long':'Short'} нээлттэй, ${ch>=0?'+':''}${ch.toFixed(2)}R.`,`Энгийнээр: ${ch>=0?'одоогоор ашигтай':'одоогоор алдагдалтай ч хязгаартаа хүрээгүй'}, төлөвлөгөөгөө барьж хүлээж байна.`,sc)}
+  const open_n=S.mk.filter(x=>x.pos).length,dir=Math.sign(sc);
+  if(Math.abs(sc)<th)return think(1,`${base} Оноо ${sc>0?'+':''}${sc}, орох босго ±${th}.`,'Энгийнээр: дохио сул байна, эргэлзээтэй үед орохгүй.',sc);
+  if(S.halt)return think(2,base,'Энгийнээр: дохио байгаа ч хөрөнгө хэт их унасан тул завсарлага авч байна.',sc);
+  if(dir<0&&!$('short').checked)return think(2,base,'Энгийнээр: үнэ унах дохио байна, гэхдээ short хийхийг хаасан тул хүлээнэ.',sc);
+  if(open_n>=MAXPOS)return think(2,base,`Энгийнээр: аль хэдийн ${MAXPOS} позиц нээлттэй, бүх өндгөө нэг сагсанд хийхгүй.`,sc);
+  if(I.regime===0)return think(2,base,'Энгийнээр: зах зээл тодорхой чиггүй, хуурамч дохио их тул орохгүй.',sc);
+  if(dir>0&&I.rsi>=72||dir<0&&I.rsi<=28)return think(2,base,`Энгийнээр: үнэ хэт ${dir>0?'өссөн':'унасан'} байна, хөөцөлдөж орохгүй, буцалт хүлээнэ.`,sc);
+  if(I.atrp>m.v*100*2.2)return think(2,base,'Энгийнээр: үнэ хэт савлаж байна, эрсдэл өндөр тул алгасав.',sc);
+  const why=`Шалтгаан: оноо ${sc>0?'+':''}${sc}, ${dir>0?'богино дундаж урт дунджаас дээр, импульс өсөж байна.':'богино дундаж урт дунджаас доор, уналт хүчтэй байна.'}`;
+  if(open(m,dir,why))return think(3,base,`Энгийнээр: ${dir>0?'үнэ өснө гэж үзээд авлаа':'үнэ унана гэж үзээд short хийлээ'}. Буруу байвал бага хэмжээгээр алдаад гарна.`,sc);
+  think(2,base,'Энгийнээр: бэлэн мөнгө хүрэлцэхгүй байна.',sc);
+}
+function tick(){
+  S.t++;
+  S.mk.forEach(m=>{m.h.push(step(m));m.h.shift();m.marks=m.marks.map(x=>({...x,i:x.i-1})).filter(x=>x.i>=0);m.ind=ind(m.h);
+    if(m.pos&&m!==S.mk[S.t%4]){const P=m.pos,p=m.h.at(-1);if(P.side*(p-P.sl)<=0||P.side*(p-P.tp)>=0)manage(m)}});
+  agent(S.mk[S.t%4]);
+  const e=equity();S.peak=Math.max(S.peak,e);const dd=(S.peak-e)/S.peak*100;S.mdd=Math.max(S.mdd,dd);
+  const lim=+$('dd').value,was=S.halt;S.halt=dd>=lim||(S.halt&&dd>lim*.5);
+  if(S.halt&&!was)log('w','ХАМГААЛАЛТ',`Хөрөнгө оргилоосоо ${dd.toFixed(1)}% унасан тул шинэ арилжааг зогсоов. Нээлттэй позицууд stop-оороо удирдагдана.`);
+  if(!S.halt&&was)log('w','СЭРГЭВ','Уналт хагас хүртэл багассан тул арилжааг дахин эхлүүлэв.');
+  $('guard').className='guard'+(S.halt?' on':'');$('guard').textContent=S.halt?`Хамгаалалтын горим: уналт ${dd.toFixed(1)}% ≥ ${lim}%. Шинэ оролт хаалттай.`:'';
+  renderAll();
+}
+/* ---------- render ---------- */
+function think(st,txt,plain,sc){[...$('steps').children].forEach((d,i)=>d.classList.toggle('act',st>=0&&i<=st));$('thought').textContent=txt;$('plain').textContent=plain;
+  const b=$('mbar'),w=Math.abs(sc)/5*50;b.style.left=(sc>=0?50:50-w)+'%';b.style.width=w+'%';b.style.background=sc>=0?'var(--green)':'var(--red)';$('mval').textContent='Оноо '+(sc>0?'+':'')+sc}
+function log(c,a,t){const li=document.createElement('li');li.innerHTML=`<time>${new Date().toTimeString().slice(0,8)}</time><span><span class="${c}">${a}</span> </span>`;li.lastChild.append(t);$('log').prepend(li);while($('log').children.length>80)$('log').lastChild.remove()}
+const regTxt=r=>r>0?['↑ Өсөлт','up']:r<0?['↓ Уналт','dn']:['↔ Хажуу','mu'];
+function renderAll(){
+  $('assets').innerHTML=S.mk.map((m,i)=>`<button data-i="${i}" class="${i==S.sel?'on':''}">${m.k}${m.pos?(m.pos.side>0?' ▲':' ▼'):''}</button>`).join('');
+  $('sig').tBodies[0].innerHTML=S.mk.map((m,i)=>{const I=m.ind,[rt,rc]=regTxt(I.regime),sc=I.score;
+    return `<tr class="${i==S.sel?'sel':''}"><td><b>${m.k}</b></td><td class="${rc}">${rt}</td><td>${I.rsi.toFixed(0)}</td><td class="${I.hist>0?'up':'dn'}">${I.hist>0?'Хүчтэй':'Сул'}</td><td>${I.atrp.toFixed(2)}%</td><td><span class="score" style="background:${sc>0?'#124a3a':sc<0?'#4a1430':'#1b2660'}">${sc>0?'+':''}${sc}</span></td></tr>`}).join('');
+  const m=S.mk[S.sel],p=m.h.at(-1),c=(p-m.h.at(-30))/m.h.at(-30)*100,[rt,rc]=regTxt(m.ind.regime);
+  $('px').textContent=m.k+' $'+pf(p);$('chg').textContent=(c>=0?'▲ ':'▼ ')+Math.abs(c).toFixed(2)+'%';$('chg').className=c>=0?'up':'dn';
+  $('reg').textContent=rt;$('reg').className='regime '+rc;
+  const e=equity(),pl=e-START,C=S.closed,w=C.filter(x=>x.pl>0),gw=w.reduce((x,y)=>x+y.pl,0),gl=-C.filter(x=>x.pl<=0).reduce((x,y)=>x+y.pl,0);
+  $('eq').textContent=money(e);$('pnl').textContent=(pl>=0?'+':'')+money(pl);$('pnl').className=pl>=0?'up':'dn';
+  $('wr').textContent=C.length?`${C.length} · ${Math.round(w.length/C.length*100)}%`:'0 · —';
+  $('pf').textContent=C.length?(gl?(gw/gl).toFixed(2):'∞'):'—';
+  $('avr').textContent=C.length?((x=>(x>=0?'+':'')+x.toFixed(2)+'R')(C.reduce((x,y)=>x+y.R,0)/C.length)):'—';
+  $('mdd').textContent=S.mdd.toFixed(1)+'%';$('mdd').className=S.mdd>5?'dn':'';
+  $('orisk').textContent=(openRisk()/e*100).toFixed(1)+'%';$('cash').textContent=money(S.cash);
+  const ps=S.mk.filter(x=>x.pos);
+  $('pos').innerHTML=ps.length?ps.map(x=>{const P=x.pos,q=x.h.at(-1),u=P.side*(q-P.entry)*P.qty,R=P.side*(q-P.entry)/P.r;
+    return `<div><span><b class="${P.side>0?'up':'dn'}">${P.side>0?'LONG':'SHORT'} ${x.k}</b> @ ${pf(P.entry)}<br><small class="mu">SL ${pf(P.sl)}${P.be?' (хамгаалсан)':''} · TP ${pf(P.tp)}</small></span><span class="${u>=0?'up':'dn'}" style="text-align:right">${u>=0?'+':''}${money(u)}<br><small>${R>=0?'+':''}${R.toFixed(2)}R</small></span></div>`}).join(''):'<div class="mu">Позиц алга. Агент тохирох дохио хүлээж байна.</div>';
+  draw();
+}
+const cv=$('chart');
+function draw(){
+  const w=cv.clientWidth,hh=cv.clientHeight;if(!w||!S)return;const dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=hh*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const m=S.mk[S.sel],h=m.h,I=m.ind,P=m.pos;
+  const bU=[],bL=[];for(let i=0;i<N;i++){if(i<19){bU.push(null);bL.push(null);continue}const s=h.slice(i-19,i+1),mu=s.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(s.reduce((x,y)=>x+(y-mu)**2,0)/20);bU.push(mu+2*sd);bL.push(mu-2*sd)}
+  const all=h.concat(bU.filter(Boolean),bL.filter(Boolean),P?[P.sl,P.tp]:[]);const mn=Math.min(...all),mx=Math.max(...all);
+  const R=62,pad=14,X=i=>i/(N-1)*(w-R),Y=v=>pad+(1-(v-mn)/(mx-mn||1))*(hh-pad*2);
+  g.font='12px Onest,sans-serif';g.lineWidth=1;
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);g.strokeStyle='#1b2868';g.beginPath();g.moveTo(0,y);g.lineTo(w-R,y);g.stroke();g.fillStyle='#A8B3E0';g.fillText(pf(v),w-R+4,y+4)}
+  const line=(arr,col,lw,dash)=>{g.setLineDash(dash||[]);g.beginPath();let on=false;arr.forEach((v,i)=>{if(v==null){on=false;return}on?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v));on=true});g.strokeStyle=col;g.lineWidth=lw;g.stroke();g.setLineDash([])};
+  g.beginPath();let st=false;for(let i=19;i<N;i++){st?g.lineTo(X(i),Y(bU[i])):g.moveTo(X(i),Y(bU[i]));st=true}for(let i=N-1;i>=19;i--)g.lineTo(X(i),Y(bL[i]));g.fillStyle='rgba(111,127,196,.12)';g.fill();
+  line(bU,'#6f7fc4',1,[3,3]);line(bL,'#6f7fc4',1,[3,3]);
+  const grd=g.createLinearGradient(0,pad,0,hh);grd.addColorStop(0,'rgba(59,116,255,.28)');grd.addColorStop(1,'rgba(59,116,255,0)');
+  g.beginPath();h.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(0,Y(v)));g.lineTo(X(N-1),hh);g.lineTo(0,hh);g.fillStyle=grd;g.fill();
+  line(I.e50,'#FFC93C',1.5);line(I.e20,'#2FD3F5',1.5);line(h,'#3B74FF',2.2);
+  if(P){const x0=X(N-1-Math.min(S.t-P.t,N-1)),lvl=(v,col,t)=>{const y=Y(v);g.setLineDash([6,4]);g.strokeStyle=col;g.lineWidth=1.3;g.beginPath();g.moveTo(0,y);g.lineTo(w-R,y);g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillRect(w-R,y-9,R,18);g.fillStyle='#070D2B';g.fillText(t,w-R+4,y+4)};
+    const ys=Y(P.sl),ye=Y(P.entry),yt=Y(P.tp);g.fillStyle='rgba(255,77,109,.12)';g.fillRect(x0,Math.min(ys,ye),w-R-x0,Math.abs(ys-ye));g.fillStyle='rgba(61,220,151,.12)';g.fillRect(x0,Math.min(yt,ye),w-R-x0,Math.abs(yt-ye));
+    lvl(P.tp,'#3ddc97','TP '+pf(P.tp));lvl(P.entry,'#EEF2FF','Оролт');lvl(P.sl,'#FF4D6D','SL '+pf(P.sl))}
+  m.marks.forEach(k=>{const x=X(k.i),y=Y(h[k.i]);g.fillStyle=k.t=='L'?'#3ddc97':k.t=='S'?'#FF4D6D':'#FFC93C';g.beginPath();
+    if(k.t=='L'){g.moveTo(x,y+7);g.lineTo(x-6,y+17);g.lineTo(x+6,y+17)}else if(k.t=='S'){g.moveTo(x,y-7);g.lineTo(x-6,y-17);g.lineTo(x+6,y-17)}else{g.arc(x,y,4.5,0,7)}g.fill()});
+}
+const ro=new ResizeObserver(draw);ro.observe(cv);
+function lbl(){$('riskv').textContent=RISKN[$('risk').value-1]+' (орох босго ±'+TH[$('risk').value-1]+')';$('atrkv').textContent='хэлбэлзэл × '+$('atrk').value;$('rrv').textContent='1 : '+$('rr').value;$('ddv').textContent=$('dd').value+'%'}
+function run(){clearInterval(timer);timer=setInterval(tick,+$('speed').value)}
+$('go').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('go').textContent='▶ Агентыг эхлүүлэх';$('go').classList.remove('run');think(-1,'Агент түр зогссон.','',0)}else{run();$('go').textContent='❚❚ Зогсоох';$('go').classList.add('run')}};
+$('speed').onchange=()=>timer&&run();
+$('reset').onclick=init;
+$('assets').onclick=e=>{const b=e.target.closest('button');if(b){S.sel=+b.dataset.i;renderAll()}};
+$('sig').onclick=e=>{const r=e.target.closest('tbody tr');if(r){S.sel=r.sectionRowIndex;renderAll()}};
+['risk','atrk','rr','dd'].forEach(i=>$(i).oninput=lbl);
+if(self!==top)document.querySelector('.back').remove();
+lbl();init();$('go').click();
+}
+</script>
+</body>
+</html>
