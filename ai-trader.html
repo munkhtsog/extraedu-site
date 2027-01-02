@@ -132,6 +132,18 @@ input[type=range]{width:100%;accent-color:var(--gold);min-height:36px}
 .perf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .perf div{background:var(--deep);border-radius:12px;padding:10px;font-size:13px;color:var(--mute)}
 .perf b{display:block;font:600 17px "Unbounded",sans-serif;color:var(--ink)}
+.earn{max-width:1240px;margin:auto;padding:4px 16px 10px;position:sticky;top:0;z-index:5}
+.earn .card{display:grid;gap:10px 18px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);align-items:center;border-color:var(--green);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.earn.neg .card{border-color:var(--red)}
+.earn-main{display:grid;gap:2px}
+.earn-main h2 small{font:500 13px "Onest",sans-serif}
+#earnv{font:800 clamp(28px,5vw,40px) "Unbounded",sans-serif;line-height:1.1}
+.earn-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.earn-kpi div{background:var(--deep);border-radius:10px;padding:8px}
+.earn-kpi span{display:block;font-size:12px;color:var(--mute)}
+.earn-kpi b{font:600 15px "Unbounded",sans-serif}
+#spark{width:100%;height:64px;display:block}
+@media(max-width:860px){.earn{position:static}.earn .card{grid-template-columns:minmax(0,1fr)}.earn-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gloss{max-width:1240px;margin:auto;padding:0 16px 16px}
 .gl{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
 @media(max-width:860px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -156,6 +168,22 @@ footer{max-width:1240px;margin:auto;padding:0 16px 24px;color:var(--mute);font-s
     <button id="reset">Шинэчлэх</button>
   </div>
 </header>
+<section class="earn" aria-labelledby="earn-title">
+  <div class="card">
+    <div class="earn-main">
+      <h2 id="earn-title">Миний орлого <small class="mu" id="earnwho">· зочин</small></h2>
+      <b id="earnv">0₮</b>
+      <span id="earnp" class="mu">0.00% · виртуал мөнгө</span>
+    </div>
+    <div class="earn-kpi">
+      <div><span>Өнөөдөр</span><b id="earnd">0₮</b></div>
+      <div><span>Хаасан арилжаанаас</span><b id="earnr">0₮</b></div>
+      <div><span>Нээлттэй позицоос</span><b id="earnu">0₮</b></div>
+      <div><span>Нийт хөрөнгө</span><b id="earne">0₮</b></div>
+    </div>
+    <canvas id="spark" aria-label="Хөрөнгийн өөрчлөлтийн график"></canvas>
+  </div>
+</section>
 <div class="how" aria-label="Агент яаж ажилладаг вэ">
   <div><b><span>1</span>Ажиглах</b>4 хөрөнгийн үнийг тасралтгүй харна.</div>
   <div><b><span>2</span>Шинжлэх</b>Өсөлт үү, уналт уу? −5-аас +5 хүртэл оноо өгнө.</div>
@@ -434,7 +462,7 @@ function agent(s,c,m,auto){
   T(2,base,'Энгийнээр: бэлэн мөнгө хүрэлцэхгүй байна.',sc);
 }
 function after(s,c){
-  const e=equity(s);s.peak=Math.max(s.peak,e);const dd=(s.peak-e)/s.peak*100;s.mdd=Math.max(s.mdd,dd);
+  const e=equity(s);if(!s.quiet)track(e);s.peak=Math.max(s.peak,e);const dd=(s.peak-e)/s.peak*100;s.mdd=Math.max(s.mdd,dd);
   const was=s.halt;s.halt=dd>=c.dd||(s.halt&&dd>c.dd*.5);
   if(s.halt&&!was)log(s,'w','ХАМГААЛАЛТ',`Хөрөнгө оргилоосоо ${dd.toFixed(1)}% унасан тул шинэ арилжааг зогсоов. Нээлттэй позицууд stop-оороо удирдагдана.`);
   if(!s.halt&&was)log(s,'w','СЭРГЭВ','Уналт хагас хүртэл багассан тул арилжааг дахин эхлүүлэв.');
@@ -518,7 +546,7 @@ function useProfile(i){
   if(!timer)$('go').click();save();
   $('live').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-function resetBook(){S.start=S.cash=S.peak=START;S.mdd=0;S.closed=[];S.halt=false;S.mk.forEach(m=>{m.pos=null;m.marks=[]});$('log').innerHTML=''}
+function resetBook(){S.eqh=[];S.day=null;S.start=S.cash=S.peak=START;S.mdd=0;S.closed=[];S.halt=false;S.mk.forEach(m=>{m.pos=null;m.marks=[]});$('log').innerHTML=''}
 
 /* ---------- account ---------- */
 let regMode=false,saveT=0;
@@ -556,9 +584,10 @@ function snapshot(){
   const C=S.closed;
   return{v:1,start:S.start,cash:S.cash,peak:S.peak,mdd:S.mdd,closed:C.slice(-200),cfg:uiCfg(),auto:$('auto').checked,
     pos:Object.fromEntries(S.mk.filter(m=>m.pos).map(m=>[m.sym,m.pos])),
-    summary:{ret:+((equity(S)-S.start)/S.start*100).toFixed(2),trades:C.length,equity:Math.round(equity(S))}};
+    eqh:(S.eqh||[]).slice(-200),day:S.day,summary:{ret:+((equity(S)-S.start)/S.start*100).toFixed(2),trades:C.length,equity:Math.round(equity(S))}};
 }
 function restore(st){
+  S.eqh=st.eqh||[];S.day=st.day||null;
   S.start=st.start;S.cash=st.cash;S.peak=st.peak||st.start;S.mdd=st.mdd||0;S.closed=st.closed||[];
   S.mk.forEach(m=>{const p=st.pos?.[m.sym];m.pos=p?{...p,t:S.t}:null;m.marks=[]});
   const c=st.cfg||{};for(const k of['risk','atrk','rr','dd'])if(c[k]!=null)$(k).value=c[k];
@@ -619,7 +648,26 @@ function startRun(){clearInterval(timer);timer=setInterval(tick,MODE=='real'?POL
 function think(st,txt,plain,sc){[...$('steps').children].forEach((d,i)=>d.classList.toggle('act',st>=0&&i<=st));$('thought').textContent=txt;$('plain').textContent=plain;
   const b=$('mbar'),w=Math.abs(sc)/5*50;b.style.left=(sc>=0?50:50-w)+'%';b.style.width=w+'%';b.style.background=sc>=0?'var(--green)':'var(--red)';$('mval').textContent='Оноо '+(sc>0?'+':'')+sc}
 const regTxt=r=>r>0?['↑ Өсөлт','up']:r<0?['↓ Уналт','dn']:['↔ Хажуу','mu'];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function track(e){S.eqh=S.eqh||[];const now=Date.now(),last=S.eqh.at(-1);
+  if(!last||now-last[0]>=(MODE=='real'?60e3:2e3))S.eqh.push([now,Math.round(e)]);else last[1]=Math.round(e);if(S.eqh.length>300)S.eqh.shift();
+  const d=today();if(!S.day||S.day.d!==d)S.day={d,eq:e}}
+function renderEarn(){
+  const e=equity(S),pl=e-S.start,real=S.closed.reduce((x,y)=>x+y.pl,0),unr=pl-real;
+  if(!S.day||S.day.d!==today())S.day={d:today(),eq:e};const dpl=e-S.day.eq;
+  const sg=v=>(v>=0?'+':'')+money(v),cl=v=>v>=0?'up':'dn';
+  $('earnv').textContent=sg(pl);$('earnv').className=cl(pl);$('earnp').textContent=`${pl>=0?'+':''}${(pl/S.start*100).toFixed(2)}% · ${money(S.start)}-өөс · виртуал мөнгө`;
+  $('earnwho').textContent=acct?'· '+acct.user.name:'· зочин (бүртгүүлбэл хадгална)';
+  [['earnd',dpl],['earnr',real],['earnu',unr]].forEach(([i,v])=>{$(i).textContent=sg(v);$(i).className=cl(v)});$('earne').textContent=money(e);
+  document.querySelector('.earn').classList.toggle('neg',pl<0);
+  const cv=$('spark'),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const pts=(S.eqh||[]).map(x=>x[1]).concat([e]);if(pts.length<2){g.fillStyle='#A8B3E0';g.font='12px Onest,sans-serif';g.fillText('Арилжаа эхлэхэд хөрөнгийн график энд гарна',4,h/2+4);return}
+  const mn=Math.min(...pts,S.start),mx=Math.max(...pts,S.start),X=i=>i/(pts.length-1)*(w-2)+1,Y=v=>4+(1-(v-mn)/(mx-mn||1))*(h-8);
+  g.setLineDash([3,3]);g.strokeStyle='#6f7fc4';g.beginPath();g.moveTo(0,Y(S.start));g.lineTo(w,Y(S.start));g.stroke();g.setLineDash([]);
+  g.beginPath();pts.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.strokeStyle=pl>=0?'#3ddc97':'#FF4D6D';g.lineWidth=2;g.stroke();
+}
 function renderAll(){
+  renderEarn();
   $('assets').innerHTML=S.mk.map((m,i)=>`<button data-i="${i}" class="${i==S.sel?'on':''}">${m.k}${m.pos?(m.pos.side>0?' ▲':' ▼'):''}</button>`).join('');
   $('sig').tBodies[0].innerHTML=S.mk.map((m,i)=>{const I=m.ind,[rt,rc]=regTxt(I.regime),sc=I.score;
     return `<tr class="${i==S.sel?'sel':''}"><td><b>${m.k}</b></td><td class="${rc}">${rt}</td><td>${I.rsi.toFixed(0)}</td><td class="${I.hist>0?'up':'dn'}">${I.hist>0?'Хүчтэй':'Сул'}</td><td>${I.atrp.toFixed(2)}%</td><td><span class="score" style="background:${sc>0?'#124a3a':sc<0?'#4a1430':'#1b2660'}">${sc>0?'+':''}${sc}</span></td></tr>`}).join('');
